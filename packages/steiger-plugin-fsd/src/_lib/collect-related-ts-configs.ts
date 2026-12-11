@@ -1,6 +1,5 @@
 import { TSConfckParseResult } from 'tsconfck'
 import { dirname, resolve } from 'node:path'
-import { joinFromRoot } from '@steiger/toolkit/test'
 
 export type CollectRelatedTsConfigsPayload = {
   tsconfig: TSConfckParseResult['tsconfig']
@@ -130,6 +129,7 @@ function makeRelativePathAliasesAbsolute(
 
 if (import.meta.vitest) {
   const { test, expect } = import.meta.vitest
+  const { joinFromRoot } = await import('@steiger/toolkit/test')
 
   test('collects main and referenced tsconfigs into a flat structure', () => {
     const payload: CollectRelatedTsConfigsPayload = {

@@ -1,6 +1,5 @@
 import { getIndexes, getLayers, getSegments, getSlices, isSliced, type LayerName } from '@feature-sliced/filesystem'
 import type { File, Folder } from '@steiger/toolkit'
-import { joinFromRoot, parseIntoFolder as parseIntoFsdRoot } from '@steiger/toolkit/test'
 
 type SourceFile = {
   file: File
@@ -63,6 +62,7 @@ export function indexSourceFiles(root: Folder, additionalSegments: Array<string>
 
 if (import.meta.vitest) {
   const { test, expect } = import.meta.vitest
+  const { joinFromRoot, parseIntoFolder: parseIntoFsdRoot } = await import('@steiger/toolkit/test')
   test('indexSourceFiles', () => {
     const root = parseIntoFsdRoot(`
       📂 shared
