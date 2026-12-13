@@ -21,6 +21,9 @@
       "import": "./dist/test.js"
     }
   },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "license": "MIT",
   "authors": [
