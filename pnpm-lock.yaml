@@ -413,6 +413,9 @@ importers:
       '@feature-sliced/filesystem':
         specifier: ^3.1.0
         version: 3.1.0
+      '@steiger/toolkit':
+        specifier: workspace:*
+        version: link:../toolkit
       fastest-levenshtein:
         specifier: ^1.0.16
         version: 1.0.16
@@ -429,9 +432,6 @@ importers:
       '@steiger/eslint-config':
         specifier: workspace:*
         version: link:../../tooling/eslint-config
-      '@steiger/toolkit':
-        specifier: workspace:*
-        version: link:../toolkit
       '@steiger/tsconfig':
         specifier: workspace:*
         version: link:../../tooling/tsconfig
