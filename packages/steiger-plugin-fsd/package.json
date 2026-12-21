@@ -52,7 +52,9 @@
     "@steiger/eslint-config": "workspace:*",
     "@steiger/tsconfig": "workspace:*",
     "@total-typescript/ts-reset": "^0.6.1",
+    "@types/mock-fs": "^4.13.4",
     "@types/pluralize": "^0.0.33",
+    "mock-fs": "^5.5.0",
     "tsup": "^8.5.0",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4"
