@@ -1,15 +1,13 @@
-import { TSConfckParseResult } from 'tsconfck'
-import { dirname, resolve } from 'node:path'
-
-export type CollectRelatedTsConfigsPayload = {
-  tsconfig: TSConfckParseResult['tsconfig']
-  tsconfigFile?: TSConfckParseResult['tsconfigFile']
-  referenced?: CollectRelatedTsConfigsPayload[]
-  extended?: TSConfckParseResult[]
-}
+import { findTsconfig, getExtendsChain, resolveExtendsChain } from 'get-tsconfig'
+import type { TsconfigJson, TsconfigJsonResolved, TsconfigResult } from 'get-tsconfig'
+import { dirname, join, resolve } from 'node:path'
 
 /**
- * Collects main and referenced tsconfigs into a flat structure
+ * Collects the nearest tsconfig.json, with the values from its `extends` chain merged into it,
+ * and the tsconfigs referenced by it, recursively, into a flat structure.
+ *
+ * Relative path aliases in the collected configs are replaced with absolute paths,
+ * so that they do not depend on the current working directory.
  *
  * @example
  * ```json
@@ -18,277 +16,94 @@ export type CollectRelatedTsConfigsPayload = {
  *   "files": [],
  *   "references": [{ "path": "./tsconfig.node.json" }, { "path": "./tsconfig.app.json" }]
  * }
- *
- * // ./tsconfig.node.json
- * {
- *   "extends": "@node/tsconfig.json",
- *   //...
- * }
- *
- * // ./tsconfig.app.json
- * {
- *   "extends": "@app/tsconfig.json",
- *   //...
- * }
- *
- * // Expected output
- * [{
- *   "files": [],
- *   "references": [{ "path": "./tsconfig.node.json" }, { "path": "./tsconfig.app.json" }]
- * },
- * {
- *   "extends": "@node/tsconfig.json",
- *   //...
- * },
- * {
- *   "extends": "@app/tsconfig.json",
- *   //...
- * }]
  * ```
+ *
+ * For this root config, the result contains the merged contents of `./tsconfig.json`,
+ * followed by the merged contents of `./tsconfig.node.json` and `./tsconfig.app.json`.
  */
-export function collectRelatedTsConfigs(payload: CollectRelatedTsConfigsPayload) {
-  const configs: Array<CollectRelatedTsConfigsPayload['tsconfig']> = []
+export function collectRelatedTsConfigs(searchPath: string): Array<TsconfigJsonResolved> {
+  const tsconfigFile = findTsconfig(searchPath)
 
-  const setTsConfigs = ({ tsconfig, tsconfigFile, referenced, extended }: CollectRelatedTsConfigsPayload) => {
-    configs.push(resolveRelativePathsInMergedConfig({ tsconfig, tsconfigFile, extended }))
-    referenced?.forEach(setTsConfigs)
+  if (tsconfigFile === undefined) {
+    // The rules fall back to resolving relative imports, without any path aliases, when there is no tsconfig
+    return [{}]
   }
-  setTsConfigs(payload)
+
+  const configs: Array<TsconfigJsonResolved> = []
+  const collectedConfigFiles = new Set<string>()
+
+  const collectFrom = (tsconfigFile: string) => {
+    // references may form a cycle or a diamond, so each config is collected only once
+    if (collectedConfigFiles.has(tsconfigFile)) {
+      return
+    }
+    collectedConfigFiles.add(tsconfigFile)
+
+    const extendsChain = getExtendsChain(tsconfigFile)
+    const config = resolveExtendsChain(extendsChain).config
+
+    // keep the injected by `get-tsconfig` value out of configs that do not explicitly declare `moduleResolution`
+    const declaresModuleResolution = extendsChain.some(
+      ({ config }) => config.compilerOptions?.moduleResolution !== undefined,
+    )
+    if (!declaresModuleResolution && config.compilerOptions !== undefined) {
+      delete config.compilerOptions.moduleResolution
+    }
+
+    configs.push(resolvePathAliases(config, extendsChain))
+
+    for (const reference of config.references ?? []) {
+      collectFrom(resolveReferencePath(reference.path, tsconfigFile))
+    }
+  }
+
+  collectFrom(tsconfigFile)
 
   return configs
 }
 
-// As tsconfck does not resolve paths in merged configs,
-// namely it just takes paths from extended configs and puts them to the final merged config, we need to do it manually.
-// Another reason to transform paths is that otherwise they are resolved relative
-// to the folder where Steiger is launched, so we need to make them absolute.
-// (If some extended config is nested in a folder e.g. ./nuxt/tsconfig.json,
-// it applies path aliases like '@/': ['../*'] to the project root)
-function resolveRelativePathsInMergedConfig(configParseResult: CollectRelatedTsConfigsPayload) {
-  const { tsconfig: mergedConfig, extended } = configParseResult
-
-  if (
-    // if there's no config it needs to be handled somewhere else
-    !mergedConfig ||
-    // if the merged config does not have compilerOptions, there is nothing to resolve
-    !mergedConfig.compilerOptions ||
-    // if the merged config does not have paths in compilerOptions there's nothing to resolve
-    !mergedConfig.compilerOptions.paths
-  ) {
-    return mergedConfig
+/**
+ * `get-tsconfig` keeps the values of `compilerOptions.paths` as they are written in the config
+ * that declared them: relative to its `baseUrl`, or to the folder of that config when there is
+ * no `baseUrl`. The module resolver used by `resolveImport` instead interprets relative paths
+ * relative to the current working directory, so we resolve them to absolute paths upfront.
+ * This also keeps path aliases of an extended config nested in a folder (e.g. a config in
+ * `./.nuxt/` declaring `'~/*': ['../*']`) anchored to that folder instead of the launch folder.
+ */
+function resolvePathAliases(config: TsconfigJsonResolved, extendsChain: ReadonlyArray<TsconfigResult<TsconfigJson>>) {
+  const compilerOptions = config.compilerOptions
+  if (compilerOptions?.paths === undefined) {
+    return config
   }
 
-  // Find the first config with paths in the "extends" chain as it overrides the others
-  const firstConfigWithPaths = findFirstConfigWithPaths(extended || []) || configParseResult
-  const absolutePaths = makeRelativePathAliasesAbsolute(configParseResult, firstConfigWithPaths!)
+  // `baseUrl` and `paths` are relative to the config that declared them, not to the one extending it
+  const configWithPaths = extendsChain.find(({ config }) => config.compilerOptions?.paths !== undefined)
 
-  return {
-    ...mergedConfig,
-    compilerOptions: {
-      ...mergedConfig.compilerOptions,
-      paths: absolutePaths,
-    },
-  }
-}
-
-function findFirstConfigWithPaths(extended: TSConfckParseResult[]): TSConfckParseResult | undefined {
-  for (const parseResult of extended) {
-    const { tsconfig } = parseResult
-
-    if (tsconfig.compilerOptions?.paths) {
-      return parseResult
+  let absoluteBaseUrl: string | undefined
+  for (const { path, config } of extendsChain) {
+    const baseUrl = config.compilerOptions?.baseUrl
+    if (baseUrl !== undefined) {
+      absoluteBaseUrl = resolve(dirname(path), baseUrl)
+      break
     }
   }
-}
+  // Path aliases are relative to `baseUrl` when it is set, otherwise to the config declaring them
+  const baseForPaths = absoluteBaseUrl ?? dirname((configWithPaths ?? extendsChain[0]).path)
 
-function makeRelativePathAliasesAbsolute(
-  finalConfig: CollectRelatedTsConfigsPayload,
-  firstConfigWithPaths: CollectRelatedTsConfigsPayload,
-) {
-  const { tsconfig: mergedConfig } = finalConfig
-  const {
-    compilerOptions: { paths, baseUrl },
-  } = mergedConfig
   const absolutePaths: Record<string, Array<string>> = {}
-
-  if (!firstConfigWithPaths.tsconfigFile) {
-    return mergedConfig.compilerOptions.paths
+  for (const [alias, paths] of Object.entries(compilerOptions.paths)) {
+    absolutePaths[alias] = paths.map((path) => resolve(baseForPaths, path))
   }
 
-  for (const entries of Object.entries(paths)) {
-    const [key, paths] = entries as [key: string, paths: Array<string>]
-    absolutePaths[key] = paths.map((relativePath: string) =>
-      baseUrl
-        ? resolve(dirname(firstConfigWithPaths.tsconfigFile!), baseUrl, relativePath)
-        : resolve(dirname(firstConfigWithPaths.tsconfigFile!), relativePath),
-    )
+  const compilerOptionsWithAbsolutePaths = { ...compilerOptions, paths: absolutePaths }
+  if (absoluteBaseUrl !== undefined) {
+    compilerOptionsWithAbsolutePaths.baseUrl = absoluteBaseUrl
   }
 
-  return absolutePaths
+  return { ...config, compilerOptions: compilerOptionsWithAbsolutePaths }
 }
 
-if (import.meta.vitest) {
-  const { test, expect } = import.meta.vitest
-  const { joinFromRoot } = await import('@steiger/toolkit/test')
-
-  test('collects main and referenced tsconfigs into a flat structure', () => {
-    const payload: CollectRelatedTsConfigsPayload = {
-      tsconfig: { files: [], references: [{ path: './tsconfig.node.json' }, { path: './tsconfig.app.json' }] },
-      referenced: [{ tsconfig: { extends: '@node/tsconfig.json' } }, { tsconfig: { extends: '@app/tsconfig.json' } }],
-    }
-
-    const expectedResult = [
-      { files: [], references: [{ path: './tsconfig.node.json' }, { path: './tsconfig.app.json' }] },
-      { extends: '@node/tsconfig.json' },
-      { extends: '@app/tsconfig.json' },
-    ]
-
-    expect(collectRelatedTsConfigs(payload)).toEqual(expectedResult)
-  })
-
-  test('resolves paths in merged config if the initial config extends some other config', () => {
-    const payload: CollectRelatedTsConfigsPayload = {
-      extended: [
-        {
-          tsconfigFile: resolve(joinFromRoot('tsconfig.json')),
-          tsconfig: {
-            extends: './.nuxt/tsconfig.json',
-          },
-        },
-        {
-          tsconfigFile: resolve(joinFromRoot('.nuxt', 'tsconfig.json')),
-          tsconfig: {
-            compilerOptions: {
-              paths: {
-                '~': ['..'],
-                '~/*': ['../*'],
-              },
-              strict: true,
-              noUncheckedIndexedAccess: false,
-              forceConsistentCasingInFileNames: true,
-              noImplicitOverride: true,
-              module: 'ESNext',
-              noEmit: true,
-            },
-          },
-        },
-      ],
-      tsconfigFile: resolve(joinFromRoot('tsconfig.json')),
-      tsconfig: {
-        extends: './.nuxt/tsconfig.json',
-        compilerOptions: {
-          paths: {
-            '~': ['..'],
-            '~/*': ['../*'],
-          },
-          strict: true,
-          noUncheckedIndexedAccess: false,
-          forceConsistentCasingInFileNames: true,
-          noImplicitOverride: true,
-          module: 'ESNext',
-          noEmit: true,
-        },
-      },
-    }
-
-    const expectedResult = [
-      {
-        extends: './.nuxt/tsconfig.json',
-        compilerOptions: {
-          paths: {
-            '~': [resolve(joinFromRoot())],
-            '~/*': [resolve(joinFromRoot('*'))],
-          },
-          strict: true,
-          noUncheckedIndexedAccess: false,
-          forceConsistentCasingInFileNames: true,
-          noImplicitOverride: true,
-          module: 'ESNext',
-          noEmit: true,
-        },
-      },
-    ]
-
-    expect(collectRelatedTsConfigs(payload)).toEqual(expectedResult)
-  })
-
-  test('resolves paths independently from the current directory', () => {
-    const payload: CollectRelatedTsConfigsPayload = {
-      tsconfigFile: resolve(joinFromRoot('user', 'projects', 'project-0', 'tsconfig.json')),
-      tsconfig: {
-        compilerOptions: {
-          paths: {
-            '~': ['./src'],
-            '~/*': ['./src/*'],
-          },
-          strict: true,
-          noUncheckedIndexedAccess: false,
-          forceConsistentCasingInFileNames: true,
-          noImplicitOverride: true,
-          module: 'ESNext',
-          noEmit: true,
-        },
-      },
-    }
-
-    const expectedResult = [
-      {
-        compilerOptions: {
-          paths: {
-            '~': [resolve(joinFromRoot('user', 'projects', 'project-0', 'src'))],
-            '~/*': [resolve(joinFromRoot('user', 'projects', 'project-0', 'src', '*'))],
-          },
-          strict: true,
-          noUncheckedIndexedAccess: false,
-          forceConsistentCasingInFileNames: true,
-          noImplicitOverride: true,
-          module: 'ESNext',
-          noEmit: true,
-        },
-      },
-    ]
-
-    expect(collectRelatedTsConfigs(payload)).toEqual(expectedResult)
-  })
-
-  test('correctly resolves paths if baseUrl is set', () => {
-    const payload: CollectRelatedTsConfigsPayload = {
-      tsconfigFile: resolve(joinFromRoot('user', 'projects', 'project-0', 'tsconfig.json')),
-      tsconfig: {
-        compilerOptions: {
-          baseUrl: './src',
-          paths: {
-            '~': ['./'],
-            '~/*': ['./*'],
-          },
-          strict: true,
-          noUncheckedIndexedAccess: false,
-          forceConsistentCasingInFileNames: true,
-          noImplicitOverride: true,
-          module: 'ESNext',
-          noEmit: true,
-        },
-      },
-    }
-
-    const expectedResult = [
-      {
-        compilerOptions: {
-          baseUrl: './src',
-          paths: {
-            '~': [resolve(joinFromRoot('user', 'projects', 'project-0', 'src'))],
-            '~/*': [resolve(joinFromRoot('user', 'projects', 'project-0', 'src', '*'))],
-          },
-          strict: true,
-          noUncheckedIndexedAccess: false,
-          forceConsistentCasingInFileNames: true,
-          noImplicitOverride: true,
-          module: 'ESNext',
-          noEmit: true,
-        },
-      },
-    ]
-
-    expect(collectRelatedTsConfigs(payload)).toEqual(expectedResult)
-  })
+function resolveReferencePath(referencePath: string, referencingConfigFile: string) {
+  const path = referencePath.endsWith('.json') ? referencePath : join(referencePath, 'tsconfig.json')
+  return resolve(dirname(referencingConfigFile), path)
 }

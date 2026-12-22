@@ -1,6 +1,5 @@
 import * as fs from 'node:fs'
 import { sep, join } from 'node:path'
-import { parse as parseNearestTsConfig } from 'tsconfck'
 import { isSliced, unslicedLayers, type LayerName } from '@feature-sliced/filesystem'
 import type { Folder, PartialDiagnostic, Rule } from '@steiger/toolkit'
 
@@ -55,8 +54,7 @@ export default insignificantSlice
 
 async function traceSliceReferences(root: Folder, additionalSegments: Array<string>) {
   const sourceFileIndex = indexSourceFiles(root, additionalSegments)
-  const parseResult = await parseNearestTsConfig(root.children[0]?.path ?? root.path)
-  const tsConfigs = collectRelatedTsConfigs(parseResult)
+  const tsConfigs = collectRelatedTsConfigs(root.children[0]?.path ?? root.path)
   const references = new Map<string, Set<string>>()
 
   for (const sourceFile of Object.values(sourceFileIndex)) {

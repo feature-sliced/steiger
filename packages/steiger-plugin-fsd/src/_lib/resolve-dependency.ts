@@ -1,10 +1,13 @@
 import { existsSync } from 'node:fs'
 import { createFSCache } from './fs-cache.js'
 import { resolveImport } from '@feature-sliced/filesystem'
-import { TSConfckParseResult } from 'tsconfck'
+import type { TsconfigJsonResolved } from 'get-tsconfig'
 import { join } from 'node:path'
 
 const resolutionCache = createFSCache<string | null>()
+
+/** The compiler options as expected by `resolveImport`, which does not export its options type. */
+type ResolvableCompilerOptions = Parameters<typeof resolveImport>[2]
 
 /**
  * Given a file name, an imported path, and a TSConfigs list, produce a path to the imported file, relative to TypeScript's `baseUrl`.
@@ -16,7 +19,7 @@ const resolutionCache = createFSCache<string | null>()
 export function resolveDependency(
   importedPath: string,
   importerPath: string,
-  tsConfigs: Array<TSConfckParseResult['tsconfig']>,
+  tsConfigs: Array<TsconfigJsonResolved>,
   fileExists: (path: string) => boolean = existsSync,
   directoryExists: (path: string) => boolean = existsSync,
 ): string | null {
@@ -33,7 +36,7 @@ export function resolveDependency(
     resolvedDependency = resolveImport(
       importedPath,
       importerPath,
-      config?.compilerOptions ?? {},
+      (config.compilerOptions ?? {}) as ResolvableCompilerOptions,
       fileExists,
       directoryExists,
     )
@@ -54,7 +57,7 @@ if (import.meta.vitest) {
 
   test('resolves import with multiple tsconfigs', () => {
     const tsConfigs = [
-      { extends: '@node/tsconfig.json', compilerOptions: { moduleResolution: 'Bundler' as const } },
+      { compilerOptions: { moduleResolution: 'Bundler' as const } },
       { compilerOptions: { moduleResolution: 'Bundler' as const, baseUrl: '.', paths: { '~/*': ['./src/*'] } } },
     ]
 

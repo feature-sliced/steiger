@@ -1,6 +1,5 @@
 import * as fs from 'node:fs'
 import { basename, relative, sep } from 'node:path'
-import { parse as parseNearestTsConfig } from 'tsconfck'
 import { getIndexes, getLayers, getSegments, isSliced, crossReferenceToken } from '@feature-sliced/filesystem'
 import type { Folder, File, PartialDiagnostic, Rule } from '@steiger/toolkit'
 
@@ -16,8 +15,7 @@ const noPublicApiSidestep = {
   name: `${NAMESPACE}/no-public-api-sidestep` as const,
   async check(root, _ruleOptions?: unknown, { additionalSegments = [] }: FSDPluginOptions = {}) {
     const diagnostics: Array<PartialDiagnostic> = []
-    const parseResult = await parseNearestTsConfig(root.children[0]?.path ?? root.path)
-    const tsConfigs = collectRelatedTsConfigs(parseResult)
+    const tsConfigs = collectRelatedTsConfigs(root.children[0]?.path ?? root.path)
     const sourceFileIndex = indexSourceFiles(root, additionalSegments)
 
     for (const sourceFile of Object.values(sourceFileIndex)) {

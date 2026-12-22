@@ -3,12 +3,16 @@ import { expect, it, vi } from 'vitest'
 import { joinFromRoot, parseIntoFolder as parseIntoFsdRoot } from '@steiger/toolkit/test'
 import noHigherLevelImports from './index.js'
 
-vi.mock('tsconfck', async (importOriginal) => {
+vi.mock('get-tsconfig', async (importOriginal) => {
+  const original = await importOriginal<typeof import('get-tsconfig')>()
+
   return {
-    ...(await importOriginal<typeof import('tsconfck')>()),
-    parse: vi.fn(() =>
-      Promise.resolve({
-        tsconfig: {
+    ...original,
+    findTsconfig: vi.fn(() => '/tsconfig.json'),
+    getExtendsChain: vi.fn(() => [
+      {
+        path: '/tsconfig.json',
+        config: {
           compilerOptions: {
             baseUrl: '/src/',
             paths: {
@@ -16,8 +20,8 @@ vi.mock('tsconfck', async (importOriginal) => {
             },
           },
         },
-      }),
-    ),
+      },
+    ]),
   }
 })
 
