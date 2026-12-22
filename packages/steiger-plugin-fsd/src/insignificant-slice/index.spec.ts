@@ -48,6 +48,16 @@ vi.mock('node:fs', async (importOriginal) => {
       '/pages/category/index.ts': '',
 
       '/app/layouts/BaseLayout.tsx': 'import { Sidebar } from "@/widgets/sidebar"',
+
+      '/5_entities/user/ui/UserAvatar.tsx': '',
+      '/5_entities/user/index.ts': '',
+      '/5_entities/catalog/product/ui/ProductCard.tsx': '',
+      '/5_entities/catalog/product/index.ts': '',
+      '/_entities/session/ui/SessionBadge.tsx': '',
+      '/_entities/session/index.ts': '',
+      '/shared/ui/PrefixedConsumer.tsx': 'import { SessionBadge } from "@/_entities/session"',
+      '/pages/prefixed/ui/PrefixedPage.tsx': 'import { UserAvatar } from "@/5_entities/user"',
+      '/pages/prefixed/index.ts': '',
     },
     originalFs,
   )
@@ -190,6 +200,62 @@ it('reports errors on a project where the only other reference to a slice is a c
     {
       message: `This slice has only one reference in slice "${join('pages', 'editor')}". Consider merging them.`,
       location: { path: joinFromRoot('entities', 'user') },
+    },
+  ])
+})
+
+it('reports the real layer folder path for insignificant slices on prefixed layers', async () => {
+  const root = parseIntoFsdRoot(`
+    📂 shared
+      📂 ui
+        📄 PrefixedConsumer.tsx
+        📄 index.ts
+    📂 5_entities
+      📂 user
+        📂 ui
+          📄 UserAvatar.tsx
+        📄 index.ts
+      📂 catalog
+        📂 product
+          📂 ui
+            📄 ProductCard.tsx
+          📄 index.ts
+    📂 pages
+      📂 prefixed
+        📂 ui
+          📄 PrefixedPage.tsx
+        📄 index.ts
+  `)
+
+  expect((await insignificantSlice.check(root)).diagnostics.sort(compareMessages)).toEqual([
+    {
+      message: `This slice has no references. Consider removing it.`,
+      location: { path: joinFromRoot('5_entities', 'catalog', 'product') },
+    },
+    {
+      message: `This slice has only one reference in slice "${join('pages', 'prefixed')}". Consider merging them.`,
+      location: { path: joinFromRoot('5_entities', 'user') },
+    },
+  ])
+})
+
+it('reports the real layer folder path when the only reference is on a non-app unsliced layer', async () => {
+  const root = parseIntoFsdRoot(`
+    📂 shared
+      📂 ui
+        📄 PrefixedConsumer.tsx
+        📄 index.ts
+    📂 _entities
+      📂 session
+        📂 ui
+          📄 SessionBadge.tsx
+        📄 index.ts
+  `)
+
+  expect((await insignificantSlice.check(root)).diagnostics).toEqual([
+    {
+      message: `This slice has only one reference on layer "shared". Consider moving this code to "shared".`,
+      location: { path: joinFromRoot('_entities', 'session') },
     },
   ])
 })
