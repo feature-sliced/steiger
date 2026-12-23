@@ -1,7 +1,7 @@
 import * as fs from 'node:fs'
 import { sep, join } from 'node:path'
 import { parse as parseNearestTsConfig } from 'tsconfck'
-import { isSliced, unslicedLayers, type LayerName } from '@feature-sliced/filesystem'
+import { getLayers, isSliced, unslicedLayers, type LayerName } from '@feature-sliced/filesystem'
 import type { Folder, PartialDiagnostic, Rule } from '@steiger/toolkit'
 
 import { indexSourceFiles } from '../_lib/index-source-files.js'
@@ -16,13 +16,20 @@ const insignificantSlice = {
   async check(root, _ruleOptions?: unknown, { additionalSegments = [] }: FSDPluginOptions = {}) {
     const diagnostics: Array<PartialDiagnostic> = []
 
+    const layers = getLayers(root)
     const references = await traceSliceReferences(root, additionalSegments)
 
     for (const [sourceLocationKey, targetLocationKeys] of references) {
-      const [sourceLayerName] = sourceLocationKey.split(sep, 2) as [LayerName, string | undefined]
+      const [sourceLayerName, ...slicePathSegments] = sourceLocationKey.split(sep) as [LayerName, ...string[]]
       if (!isSliced(sourceLayerName) || sourceLayerName === 'pages') {
         continue
       }
+
+      const layer = layers[sourceLayerName]
+      if (layer === undefined) {
+        continue
+      }
+      const slicePath = join(layer.path, ...slicePathSegments)
 
       if (targetLocationKeys.size === 1) {
         const referenceLocationKey = [...targetLocationKeys][0]
@@ -30,19 +37,19 @@ const insignificantSlice = {
           if (referenceLocationKey !== 'app') {
             diagnostics.push({
               message: `This slice has only one reference on layer "${referenceLocationKey}". Consider moving this code to "${referenceLocationKey}".`,
-              location: { path: join(root.path, sourceLocationKey) },
+              location: { path: slicePath },
             })
           }
         } else {
           diagnostics.push({
             message: `This slice has only one reference in slice "${referenceLocationKey}". Consider merging them.`,
-            location: { path: join(root.path, sourceLocationKey) },
+            location: { path: slicePath },
           })
         }
       } else if (targetLocationKeys.size === 0) {
         diagnostics.push({
           message: `This slice has no references. Consider removing it.`,
-          location: { path: join(root.path, sourceLocationKey) },
+          location: { path: slicePath },
         })
       }
     }
