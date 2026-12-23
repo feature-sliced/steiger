@@ -1,5 +1,11 @@
 # @feature-sliced/steiger-plugin
 
+## 0.9.1
+
+### Patch Changes
+
+- [#324](https://github.com/feature-sliced/steiger/pull/324) [`cbf6c1d`](https://github.com/feature-sliced/steiger/commit/cbf6c1d23b0cf414bfe5c9384b6883127a236044) Thanks [@sevenv1](https://github.com/sevenv1)! - Report the real layer folder path in `insignificant-slice` diagnostics when layers use ordering prefixes (such as `5_entities` or `_entities`).
+
 ## 0.9.0
 
 ### Minor Changes
