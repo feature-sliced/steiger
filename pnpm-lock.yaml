@@ -423,7 +423,7 @@ importers:
         specifier: ^8.0.0
         version: 8.0.0
       tsconfck:
-        specifier: ^3.1.6
+        specifier: 3.1.6
         version: 3.1.6(typescript@5.9.2)
       web-tree-sitter:
         specifier: ^0.26.8
