@@ -121,7 +121,7 @@ Version 0.5.0 introduced a new config file format. Follow the [instructions](MIG
 
 ## Rules
 
-Currently, Steiger is not extendable with more rules, though that will change in the near future. The built-in rules check for the project's adherence to [Feature-Sliced Design](https://fsd.how/).
+The built-in rules check for the project's adherence to [Feature-Sliced Design](https://fsd.how/). You can also [write your own rules](#custom-rules).
 
 <table>
 <thead>
@@ -154,6 +154,36 @@ Currently, Steiger is not extendable with more rules, though that will change in
   <tr> <td><a href="./packages/steiger-plugin-fsd/src/no-wildcard-exports/README.md"><code>fsd/no-wildcard-exports</code></a></td> <td>[disabled] Forbid wildcard re-exports (<code>export * from</code>) in public APIs.</td> </tr>
 </tbody>
 </table>
+
+### Custom rules
+
+Install [`@steiger/toolkit`](https://www.npmjs.com/package/@steiger/toolkit) to write your own rules. A rule receives the root folder and returns diagnostics. To use it, put it in a plugin and enable it in `steiger.config.ts`:
+
+```ts
+import { defineConfig } from 'steiger'
+import { createPlugin, findAllRecursively, type Rule } from '@steiger/toolkit'
+
+const noJsFiles = {
+  name: 'my-rules/no-js-files',
+  check(root) {
+    const jsFiles = findAllRecursively(root, (node) => node.type === 'file' && node.path.endsWith('.js'))
+
+    return {
+      diagnostics: jsFiles.map((file) => ({
+        message: 'Use TypeScript instead of JavaScript.',
+        location: { path: file.path },
+      })),
+    }
+  },
+} satisfies Rule
+
+const myPlugin = createPlugin({
+  meta: { name: 'my-rules', version: '1.0.0' },
+  ruleDefinitions: [noJsFiles],
+})
+
+export default defineConfig([myPlugin, { rules: { 'my-rules/no-js-files': 'error' } }])
+```
 
 ## Contribution
 
