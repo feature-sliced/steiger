@@ -199,6 +199,9 @@ The built-in rules check for the project's adherence to [Feature-Sliced Design](
 
 ### Custom rules
 
+> [!WARNING]
+> The rule API is not stable yet. Expect breaking changes in future releases.
+
 Install [`@steiger/toolkit`](https://www.npmjs.com/package/@steiger/toolkit) to write your own rules. A rule receives the root folder and returns diagnostics. To use it, put it in a plugin and enable it in `steiger.config.ts`:
 
 ```ts
