@@ -30,6 +30,10 @@ Here are some of the things you can do around the repo:
 - `turbo typecheck` — type-check all packages
 - `pnpm check-monorepo` — check the monorepo structure with Manypkg
 
+## Readme changes
+
+Keep root README.md and packages/steiger/README.md in sync. Root README.md is visible on the GitHub repository page, while packages/steiger/README.md is visible on the npm package page.
+
 ## Versioning
 
 This project uses Changesets for versioning. When you made changes, run `pnpm changeset` in the root to create a new changeset and add that to your PR.
