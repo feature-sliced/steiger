@@ -45,7 +45,7 @@
     "@steiger/toolkit": "workspace:*",
     "fastest-levenshtein": "^1.0.16",
     "pluralize": "^8.0.0",
-    "tsconfck": "^3.1.6",
+    "tsconfck": "3.1.6",
     "web-tree-sitter": "^0.26.8"
   },
   "devDependencies": {
