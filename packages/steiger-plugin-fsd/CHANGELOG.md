@@ -1,5 +1,17 @@
 # @feature-sliced/steiger-plugin
 
+## 0.10.0
+
+### Minor Changes
+
+- [#327](https://github.com/feature-sliced/steiger/pull/327) [`4461f27`](https://github.com/feature-sliced/steiger/commit/4461f277d9bf269b78c1bc87d8fb9de8b6c66d68) Thanks [@Solant](https://github.com/Solant)! - add `strict` preset
+
+### Patch Changes
+
+- [#324](https://github.com/feature-sliced/steiger/pull/324) [`cbf6c1d`](https://github.com/feature-sliced/steiger/commit/cbf6c1d23b0cf414bfe5c9384b6883127a236044) Thanks [@sevenv1](https://github.com/sevenv1)! - Report the real layer folder path in `insignificant-slice` diagnostics when layers use ordering prefixes (such as `5_entities` or `_entities`).
+
+- [#328](https://github.com/feature-sliced/steiger/pull/328) [`9464330`](https://github.com/feature-sliced/steiger/commit/9464330fd82fec01e436daaeb16d75353bfe14d2) Thanks [@Solant](https://github.com/Solant)! - pin tsconfck version
+
 ## 0.9.0
 
 ### Minor Changes
