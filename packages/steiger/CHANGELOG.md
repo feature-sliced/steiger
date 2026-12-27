@@ -1,5 +1,12 @@
 # steiger
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [[`4461f27`](https://github.com/feature-sliced/steiger/commit/4461f277d9bf269b78c1bc87d8fb9de8b6c66d68), [`cbf6c1d`](https://github.com/feature-sliced/steiger/commit/cbf6c1d23b0cf414bfe5c9384b6883127a236044), [`9464330`](https://github.com/feature-sliced/steiger/commit/9464330fd82fec01e436daaeb16d75353bfe14d2)]:
+  - @feature-sliced/steiger-plugin@0.10.0
+
 ## 0.11.0
 
 ### Minor Changes
