@@ -161,41 +161,46 @@ export default defineConfig([
 
 Version 0.5.0 introduced a new config file format. Follow the [instructions](../../MIGRATION_GUIDE.md) to migrate your config file.
 
+## Configs
+
+- `recommended` -- Rules that suit most FSD projects. The set only changes in major versions.
+- `strict` -- Everything in `recommended`, plus stricter rules on imports and exports. The set may change in minor versions.
+
 ## Rules
 
 Currently, Steiger is not extendable with more rules, though that will change in the near future. The built-in rules check for the project's adherence to [Feature-Sliced Design](https://fsd.how/).
 
-<table>
-<thead>
-  <tr>
-    <th>Rule</th>
-    <th>Description</th>
-  </tr>
-</thead>
-<tbody>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/ambiguous-slice-names/README.md"><code>fsd/ambiguous-slice-names</code></a></td> <td>Forbid slice names that that match some segment’s name in the Shared layer.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/excessive-slicing/README.md"><code>fsd/excessive-slicing</code></a></td> <td>Forbid having too many ungrouped slices or too many slices in a group.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/forbidden-imports/README.md"><code>fsd/forbidden-imports</code></a></td> <td>Forbid imports from higher layers and cross-imports between slices on the same layer.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-cross-imports/README.md"><code>fsd/no-cross-imports</code></a></td> <td>[disabled] Forbid cross-imports between slices on the same layer.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-higher-level-imports/README.md"><code>fsd/no-higher-level-imports</code></a></td> <td>[disabled] Forbid imports from higher layers.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/inconsistent-naming/README.md"><code>fsd/inconsistent-naming</code></a></td> <td>Ensure that all entities are named consistently in terms of pluralization.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/insignificant-slice/README.md"><code>fsd/insignificant-slice</code></a></td> <td>Detect slices that have just one reference or no references to them at all.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-layer-public-api/README.md"><code>fsd/no-layer-public-api</code></a></td> <td>Forbid index files on the layer level.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-public-api-sidestep/README.md"><code>fsd/no-public-api-sidestep</code></a></td> <td>Forbid going around the public API of a slice to import directly from an internal module in a slice.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-reserved-folder-names/README.md"><code>fsd/no-reserved-folder-names</code></a></td> <td>Forbid subfolders in segments that have the same name as other conventional segments.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-segmentless-slices/README.md"><code>fsd/no-segmentless-slices</code></a></td> <td>Forbid slices that don't have any segments.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-segments-on-sliced-layers/README.md"><code>fsd/no-segments-on-sliced-layers</code></a></td> <td>Forbid segments (like ui, lib, api ...) that appear directly in sliced layer folders (entities, features, ...)</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-ui-in-app/README.md"><code>fsd/no-ui-in-app</code></a></td> <td>Forbid having the <code>ui</code> segment on the App layer.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/public-api/README.md"><code>fsd/public-api</code></a></td> <td>Require slices (and segments on sliceless layers like Shared) to have a public API definition.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/repetitive-naming/README.md"><code>fsd/repetitive-naming</code></a></td> <td>Ensure that all entities are named consistently in terms of pluralization.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/segments-by-purpose/README.md"><code>fsd/segments-by-purpose</code></a></td> <td>Discourage the use of segment names that group code by its essence, and instead encourage grouping by purpose</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/shared-lib-grouping/README.md"><code>fsd/shared-lib-grouping</code></a></td> <td>Forbid having too many ungrouped modules in <code>shared/lib</code>.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/typo-in-layer-name/README.md"><code>fsd/typo-in-layer-name</code></a></td> <td>Ensure that all layers are named without any typos.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-processes/README.md"><code>fsd/no-processes</code></a></td> <td>Discourage the use of the deprecated Processes layer.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/import-locality/README.md"><code>fsd/import-locality</code></a></td> <td>[disabled] Require that imports from the same slice be relative and imports from one slice to another be absolute.</td> </tr>
-  <tr> <td><a href="https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-wildcard-exports/README.md"><code>fsd/no-wildcard-exports</code></a></td> <td>[disabled] Forbid wildcard re-exports (<code>export * from</code>) in public APIs.</td> </tr>
-</tbody>
-</table>
+💼 Configurations enabled in.
+
+✅ Set in the `recommended` configuration.
+
+☑️ Set in the `strict` configuration.
+
+🔧 Automatically fixable by the `--fix` CLI option.
+
+| Rule                                                                                                                                                             | Description                                                                      | 💼    | 🔧  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----- | --- |
+| [fsd/ambiguous-slice-names](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/ambiguous-slice-names/README.md)               | Forbid slice names that match a segment name in `shared`.                        | ☑️ ✅ |     |
+| [fsd/excessive-slicing](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/excessive-slicing/README.md)                       | Forbid too many ungrouped slices or slices in one group.                         | ☑️ ✅ |     |
+| [fsd/forbidden-imports](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/forbidden-imports/README.md)                       | Forbid imports from higher layers and cross-imports between slices.              | ☑️ ✅ |     |
+| [fsd/no-cross-imports](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-cross-imports/README.md)                         | Forbid cross-imports between slices on the same layer.                           | ☑️    |     |
+| [fsd/no-higher-level-imports](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-higher-level-imports/README.md)           | Forbid imports from higher layers.                                               | ☑️    |     |
+| [fsd/inconsistent-naming](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/inconsistent-naming/README.md)                   | Require consistent pluralization of entity names.                                | ☑️ ✅ | 🔧  |
+| [fsd/insignificant-slice](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/insignificant-slice/README.md)                   | Discourage slices with one reference or none.                                    | ☑️ ✅ |     |
+| [fsd/no-layer-public-api](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-layer-public-api/README.md)                   | Forbid index files at the layer level.                                           | ☑️ ✅ |     |
+| [fsd/no-public-api-sidestep](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-public-api-sidestep/README.md)             | Forbid imports that bypass a slice's public API.                                 | ☑️ ✅ |     |
+| [fsd/no-reserved-folder-names](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-reserved-folder-names/README.md)         | Forbid subfolders in segments that are named like other segments.                | ☑️ ✅ |     |
+| [fsd/no-segmentless-slices](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-segmentless-slices/README.md)               | Forbid slices without segments.                                                  | ☑️ ✅ |     |
+| [fsd/no-segments-on-sliced-layers](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-segments-on-sliced-layers/README.md) | Forbid segments placed directly in sliced layers.                                | ☑️ ✅ |     |
+| [fsd/no-ui-in-app](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-ui-in-app/README.md)                                 | Forbid the `ui` segment in `app`.                                                | ☑️ ✅ |     |
+| [fsd/public-api](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/public-api/README.md)                                     | Require a public API for slices and for segments on sliceless layers.            | ☑️ ✅ | 🔧  |
+| [fsd/repetitive-naming](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/repetitive-naming/README.md)                       | Discourage repetitive parts in slice names (e.g. `homePage`, `aboutPage`).       | ☑️ ✅ |     |
+| [fsd/segments-by-purpose](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/segments-by-purpose/README.md)                   | Discourage segments named by essence (e.g. `hooks`, `utils`) instead of purpose. | ☑️ ✅ |     |
+| [fsd/shared-lib-grouping](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/shared-lib-grouping/README.md)                   | Forbid too many ungrouped modules in `shared/lib`.                               | ☑️ ✅ |     |
+| [fsd/typo-in-layer-name](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/typo-in-layer-name/README.md)                     | Forbid typos in layer names.                                                     | ☑️ ✅ |     |
+| [fsd/no-processes](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-processes/README.md)                                 | Discourage the deprecated `processes` layer.                                     | ☑️ ✅ |     |
+| [fsd/import-locality](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/import-locality/README.md)                           | Require relative imports within a slice and absolute imports between slices.     | ☑️    |     |
+| [fsd/no-wildcard-exports](https://github.com/feature-sliced/steiger/blob/master/packages/steiger-plugin-fsd/src/no-wildcard-exports/README.md)                   | Forbid wildcard re-exports (`export *`) in public APIs.                          | ☑️    |     |
 
 ## Contribution
 

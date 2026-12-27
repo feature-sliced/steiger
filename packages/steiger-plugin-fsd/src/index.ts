@@ -34,7 +34,7 @@ import noHigherLevelImports from './no-higher-level-imports/index.js'
 import importLocality from './import-locality/index.js'
 import noWildcardExports from './no-wildcard-exports/index.js'
 
-const enabledRules = [
+const recommendedRules = [
   ambiguousSliceNames,
   excessiveSlicing,
   forbiddenImports,
@@ -53,9 +53,9 @@ const enabledRules = [
   typoInLayerName,
   noProcesses,
 ]
-const disabledRules = [noCrossImports, noHigherLevelImports, importLocality, noWildcardExports]
+const strictRules = [noCrossImports, noHigherLevelImports, importLocality, noWildcardExports]
 
-const rules = [...enabledRules, ...disabledRules]
+const rules = [...recommendedRules, ...strictRules]
 
 export type { FSDPluginOptions }
 
@@ -112,7 +112,8 @@ export function createFsdPlugin(options: FSDPluginOptions = {}) {
   })
 
   const configs = createConfigs({
-    recommended: enableSpecificRules(plugin, enabledRules),
+    recommended: enableSpecificRules(plugin, recommendedRules),
+    strict: enableSpecificRules(plugin, [...recommendedRules, ...strictRules]),
   })
 
   return { plugin, configs }
